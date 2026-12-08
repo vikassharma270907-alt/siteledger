@@ -1,0 +1,139 @@
+name: Codex PR Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: codex-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codex-review:
+    name: Codex Code Review
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      HAS_OPENAI_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
+    outputs:
+      review_ran: ${{ steps.review_status.outputs.review_ran }}
+    steps:
+      - name: Skip review when OPENAI_API_KEY is unset
+        if: ${{ env.HAS_OPENAI_KEY != 'true' }}
+        shell: bash
+        run: |
+          echo "::notice title=Codex PR Code Review Skipped::OPENAI_API_KEY secret is not configured; skipping automated Codex code review."
+
+      - name: Checkout repository
+        if: ${{ env.HAS_OPENAI_KEY == 'true' }}
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Run Codex PR review
+        if: ${{ env.HAS_OPENAI_KEY == 'true' }}
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          sandbox: 'read-only'
+          safety-strategy: 'drop-sudo'
+          output-file: codex-review.md
+          prompt: |
+            Perform a strict read-only code review for the SiteLedger repository.
+            Before reviewing the diff, read `AGENTS.md`, `CONTRACTS.md`, and `.agent/rules/siteledger.md`.
+
+            Inspect the changes under review (`git diff origin/$GITHUB_BASE_REF...HEAD` when `GITHUB_BASE_REF` is set, otherwise inspect the latest commit with `git show HEAD --stat` and `git diff HEAD~1..HEAD`).
+
+            Verify every changed file against SiteLedger's non-negotiable invariants:
+            1. Deterministic Python engine (`backend/app/cpm_engine.py`, `backend/app/verifier.py`, `backend/app/workflow.py`) computes all PO/CSI verdicts, confidence scores, CPM math, Risk Radar, and recovery economics; AI only extracts/cites evidence.
+            2. MCP Python SDK v2.3+ (`from mcp.server import MCPServer`, never `FastMCP`), opaque `artifact_id`/`fixture_id` inputs only, Streamable HTTP mounted via `mcp.session_manager.run()`, and no claims of live Kaya Amber connectivity.
+            3. Google GenAI SDK (`from google import genai` / `types`, never `google-generativeai`), `GEMINI_MODEL` defaulting to `gemini-3.8-flash` (never deprecated models), and clean `$0.00/run` offline mode.
+            4. LangGraph durable approvals: advisory drafts only, side effects strictly downstream of `interrupt()`, server-derived `approver_id`, and SHA-256 hash-chained SQLite WAL idempotency (`INSERT OR IGNORE` + payload mismatch rejection).
+            5. Privacy & anti-fabrication: OpenCV `cv2.FaceDetectorYN` (YuNet) runs before any external VLM call (`privacy_blocked` gate), PDF prompt-injection quarantine, human-review thresholds (`confidence < 0.78`, `verdict != "MATCH"`, `shockwatch_triggered`), and zero fabricated IDs/metrics/timers.
+            6. Security, GitHub Actions hardening, and frontend TypeScript/React 19/Tailwind v4 hygiene (`oxlint`, `tsc -b`).
+
+            Output concise Markdown ranked by severity (`P0` Critical, `P1` High, `P2` Medium, `P3` Low) with exact file paths, line references, why it matters, and minimal fixes. If no actionable findings exist, state that explicitly and summarize what was checked. Never include secrets or unverified claims.
+
+      - name: Verify review output
+        id: review_status
+        shell: bash
+        run: |
+          if [ "${HAS_OPENAI_KEY:-false}" = "true" ] && [ -s codex-review.md ]; then
+            echo "review_ran=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "review_ran=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload Codex review artifact
+        if: ${{ steps.review_status.outputs.review_ran == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-review
+          path: codex-review.md
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-review:
+    name: Publish Codex Review Comment
+    needs: codex-review
+    if: ${{ needs.codex-review.result == 'success' && github.event_name == 'pull_request' && needs.codex-review.outputs.review_ran == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Download Codex review artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: codex-review
+          path: .
+
+      - name: Create or update sticky PR review comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- codex-code-review -->';
+            const raw = fs.readFileSync('codex-review.md', 'utf8').trim();
+            if (!raw) {
+              core.info('codex-review.md is empty; skipping comment publication.');
+              return;
+            }
+            const maxLen = 64000;
+            const content = raw.length > maxLen
+              ? `${raw.slice(0, maxLen)}\n\n_(Truncated to fit GitHub comment limits; download the \`codex-review\` workflow artifact for the full report.)_`
+              : raw;
+            const body = `${marker}\n## Codex Automated Code Review\n\n${content}`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user && c.user.login === 'github-actions[bot]' && c.body && c.body.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }

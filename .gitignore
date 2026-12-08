@@ -15,7 +15,16 @@ node_modules/
 dist/
 **/dist/
 .pytest_cache/
+**/.pytest_cache/
+*.db-journal
+backend/data/uploads/
+backend/data/redacted/
 *.log
 .mcp.json
 .coderabbit.yaml
 scripts/ralph/
+# Playwright MCP browser snapshots
+.playwright-mcp/
+# Subproject workflow copies scaffolded by setup-project.ps1; GitHub only runs root workflows
+backend/.github/
+frontend/.github/

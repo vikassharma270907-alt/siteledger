@@ -72,7 +72,7 @@ $NativeAntigravityPlugins = @(
     'graphify', 'demolab', 'gemini-skills', 'karpathy-engineering', 'context-mode',
     'caveman', 'cli-anything', 'rag-anything', 'impeccable', 'archify',
     'understand-anything', 'multi-agent-room', 'liza', 'cloudflare-security-audit',
-    'codex-security', 'claude-code-security-review', 'scrutineer', 'secops-toolchain'
+    'codex-security', 'codex-review', 'claude-code-security-review', 'scrutineer', 'secops-toolchain'
 )
 
 function Test-ExcludedProjectPath {
@@ -339,7 +339,7 @@ function Configure-SingleProject {
         Copy-Item -Path (Join-Path $MasterRalph 'scripts\prd.json.example') -Destination (Join-Path $ralphScriptsDst 'prd.json.example') -Force
     }
 
-    # Scaffold or update .mcp.json with standard servers (Figma, Laya, Context7, Magic, 21st, SkillSpector)
+    # Scaffold or update .mcp.json with standard servers (Figma, Laya, Context7, Magic, 21st, SkillSpector, Codex-Review)
     $mcpJsonPath = Join-Path -Path $Resolved -ChildPath '.mcp.json'
     $defaultMcp = @{
         mcpServers = @{
@@ -377,6 +377,11 @@ function Configure-SingleProject {
             "understand-anything" = @{
                 command = "node"
                 args = @("C:/Users/vikas sharma/.gemini/config/plugins/understand-anything/packages/mcp/bin/understand-anything-mcp.mjs")
+                env = @{}
+            }
+            "codex-review" = @{
+                command = "node"
+                args = @("C:/Users/vikas sharma/.gemini/config/plugins/codex-review/mcp/server.mjs")
                 env = @{}
             }
         }
@@ -462,6 +467,9 @@ function Configure-SingleProject {
             }
             if (-not $existingMcp.mcpServers.'understand-anything') {
                 $existingMcp.mcpServers | Add-Member -MemberType NoteProperty -Name "understand-anything" -Value $defaultMcp.mcpServers.'understand-anything' -Force
+            }
+            if (-not $existingMcp.mcpServers.'codex-review') {
+                $existingMcp.mcpServers | Add-Member -MemberType NoteProperty -Name "codex-review" -Value $defaultMcp.mcpServers.'codex-review' -Force
             }
             if ((Test-Path -LiteralPath $graphifyMcpExe) -and (-not $existingMcp.mcpServers.graphify)) {
                 $existingMcp.mcpServers | Add-Member -MemberType NoteProperty -Name "graphify" -Value $defaultMcp.mcpServers.graphify -Force
@@ -664,7 +672,7 @@ jobs:
             'demolab', 'gemini-skills', 'karpathy-engineering', 'context-mode', 'caveman',
             'cli-anything', 'rag-anything', 'impeccable', 'archify', 'understand-anything',
             'multi-agent-room', 'liza', 'cloudflare-security-audit', 'codex-security',
-            'claude-code-security-review', 'scrutineer', 'secops-toolchain'
+            'codex-review', 'claude-code-security-review', 'scrutineer', 'secops-toolchain'
         )
         sourceVersion = '3.2.0'
     }
@@ -716,9 +724,9 @@ jobs:
     Write-Host "  - Research, Gemini & Craft: DemoLab (deep-research, gemini-frontend-design), Gemini Official Skills (GenAI/Live/Omni/Genie), Impeccable (5 craft/review agents), Liza + Multi-Agent Room"
     Write-Host "  - SecOps & Defense-in-Depth: Cloudflare Security Audit, Codex Security, Claude Diff Security Review, Scrutineer Sink-Audit, SecOps Toolchain (Trivy, TruffleHog, Nuclei, Infisical, SkillSpector, Strix, Deep-Eye, PyRIT)"
     Write-Host "  - Context7 Live Docs: Active (resolve-library-id, query-docs, ctx7 CLI, docs-researcher agent, auto-grounding for all libraries)"
-    Write-Host "  - MCP Servers: Active (.mcp.json configured with Chrome DevTools, Figma, Laya, Context7, Magic, 21st, SkillSpector, Context-Mode, Understand-Anything & Graphify)"
+    Write-Host "  - MCP Servers: Active (.mcp.json configured with Chrome DevTools, Figma, Laya, Context7, Magic, 21st, SkillSpector, Context-Mode, Understand-Anything, Codex-Review & Graphify)"
     Write-Host "  - Ralph Scaffolding: Active (scripts\ralph\ralph.ps1, ralph.sh)"
-    Write-Host "  - CodeRabbit Config: Active (.coderabbit.yaml)"
+    Write-Host "  - Code Review: Active (CodeRabbit .coderabbit.yaml + Codex Code Review MCP, codex-code-review skill, codex-reviewer agent & /codex-review)"
     Write-Host "  - SessionStart Automation: Active (.agents\hooks.json) + Requirement-Driven Dynamic Routing Rule"
     Write-Host "  - Effort & Models: MAXIMUM EFFORT ('high' / 'max', 64k thinking tokens), Best Models (Pro/Opus tier, Gemini 3.8 Flash (High)), Max AI Credits Enabled (useAiCredits: true)"
 }

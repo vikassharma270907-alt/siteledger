@@ -1,60 +1,78 @@
-﻿name: Antigravity CI / CD Quality Gate
+﻿name: SiteLedger CI
 
 on:
   push:
-    branches: [ master, main ]
+    branches: [master, main]
   pull_request:
-    branches: [ master, main ]
+    branches: [master, main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  verify:
-    name: Master Quality Gate (${{ matrix.os }} - Py${{ matrix.python-version }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        python-version: ['3.11', '3.12']
-    env:
-      PYTHONPATH: .
-      PYTHONIOENCODING: utf-8
-      PYTHONUTF8: "1"
-      PYTHONUNBUFFERED: "1"
-
+  fixtures:
+    name: Fixture arithmetic (stdlib)
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
-          cache: 'pip'
+          python-version: "3.12"
+      - name: Recompute baseline, scenarios and breakpoints
+        run: python verify_fixtures.py
 
-      - name: Install dependencies
-        shell: bash
+  backend:
+    name: Backend tests (offline, $0.00/run)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      PYTHONUTF8: "1"
+      # Offline deterministic mode: no model key is ever provided to CI.
+      GEMINI_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.6"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install Python 3.12
+        run: uv python install 3.12
+      - name: Sync locked dependencies
+        run: uv sync --locked
+      - name: Byte-compile app and tests
+        run: uv run python -m compileall -q app tests scripts
+      - name: Run pytest
+        run: uv run pytest -v
+      - name: Assert tests left no media in backend/data
         run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          if [ -f campushire-relay/requirements.txt ]; then pip install -r campushire-relay/requirements.txt; fi
-          pip install pytest pytest-asyncio anyio httpx httpx2
-
-      - name: Syntax & Compilation Validation
-        shell: bash
-        run: |
-          if [ -d switch_agent ]; then python -m compileall -q switch_agent; fi
-          if [ -d campushire-relay ]; then python -m compileall -q campushire-relay; fi
-          if [ -d scripts ]; then python -m compileall -q scripts; fi
-          if [ -d tests ]; then python -m compileall -q tests; fi
-
-      - name: Run Master Verification Suite
-        shell: bash
-        run: |
-          if [ -f run_all_tests.py ]; then
-            python run_all_tests.py
-          elif [ -f scripts/run_all_tests.py ]; then
-            python scripts/run_all_tests.py
-          else
-            pytest -v
+          leaked=$(find data/uploads data/redacted -type f 2>/dev/null | wc -l)
+          if [ "$leaked" -ne 0 ]; then
+            echo "Tests wrote $leaked file(s) into backend/data/{uploads,redacted}"
+            find data/uploads data/redacted -type f
+            exit 1
           fi
+
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

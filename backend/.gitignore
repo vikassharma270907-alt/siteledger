@@ -8,3 +8,12 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Runtime state (also covered by the root .gitignore)
+data/uploads/
+data/redacted/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal
+.pytest_cache/

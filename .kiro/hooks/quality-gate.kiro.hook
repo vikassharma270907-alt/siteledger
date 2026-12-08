@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Pre-Commit & Secret Hygiene Check",
+  "description": "Reminds agent to run security/test gates (trivy, trufflehog, codex-review, project tests) before committing",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["*.py", "*.ts", "*.tsx", "*.js", "*.jsx", "*.go", "*.rs"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Verify edits against project AGENTS.md / .kiro/steering rules, ensure no secrets or stubs were introduced, and run targeted tests."
+  }
+}

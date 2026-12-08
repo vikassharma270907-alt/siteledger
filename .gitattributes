@@ -1,0 +1,10 @@
+# Binary assets. Git classifies the fixture PDFs as text (they contain no NUL bytes),
+# so a checkout with core.autocrlf=true would rewrite their line endings and corrupt them.
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.wav  binary
+*.onnx binary
