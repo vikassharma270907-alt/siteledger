@@ -51,9 +51,11 @@ jobs:
         run: uv run python -m compileall -q app tests scripts
       - name: Run pytest
         run: uv run pytest -v
+      - name: Check the Stage-0 Result contract
+        run: uv run python -m app.result_contract
       - name: Assert tests left no media in backend/data
         run: |
-          leaked=$(find data/uploads data/redacted -type f 2>/dev/null | wc -l)
+          leaked=$( (find data/uploads data/redacted -type f 2>/dev/null || true) | wc -l)
           if [ "$leaked" -ne 0 ]; then
             echo "Tests wrote $leaked file(s) into backend/data/{uploads,redacted}"
             find data/uploads data/redacted -type f
@@ -75,4 +77,5 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build

@@ -595,6 +595,7 @@ export function GateVerifier({
                   />
                   {/* Explicit 0.78 auto-escalate threshold line */}
                   <div
+                    role="img"
                     aria-label="0.78 auto-escalate threshold"
                     className="absolute inset-y-0 w-0.5 bg-amber-300 shadow-[0_0_8px_rgba(245,158,11,0.9)]"
                     style={{ left: `${CONFIDENCE_THRESHOLD * 100}%` }}

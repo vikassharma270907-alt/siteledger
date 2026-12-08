@@ -1,5 +1,10 @@
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+// VITE_API_SAME_ORIGIN=true builds the bundle that FastAPI serves itself (backend/web, used on
+// Render), so the page calls /api/* on the host that served it. Otherwise use VITE_API_BASE_URL
+// (for example on Vercel) or the local dev API.
+export const API_BASE_URL: string =
+  import.meta.env.VITE_API_SAME_ORIGIN === 'true'
+    ? ''
+    : import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 export interface HealthStatus {
   status: string;

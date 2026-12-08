@@ -11,6 +11,7 @@ from typing import Any, Literal
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import audit_db, catch_by, cpm_engine, data_loader, extractors, privacy, workflow
@@ -19,8 +20,8 @@ from app.models import (
     ApprovalResult,
     AuditTrailResponse,
     CascadeResult,
-    DeliveryVerificationResult,
     CatchByPlanResponse,
+    DeliveryVerificationResult,
     FixtureSummary,
     PdfInspectResult,
     PendingApprovalItem,
@@ -269,7 +270,6 @@ def get_risk_radar(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@app.get("/api/approvals")
 @app.get("/api/catch-by", response_model=CatchByPlanResponse)
 def get_catch_by(
     project_id: str = Query(default="indus_dc1"),
@@ -284,6 +284,7 @@ def get_catch_by(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@app.get("/api/approvals")
 def get_approvals() -> dict[str, list[PendingApprovalItem]]:
     """List paused and decided LangGraph approval checkpoints."""
     audit_db.init_db()
@@ -344,3 +345,35 @@ def get_media(media_id: str) -> FileResponse:
     if not media_path.exists() or not media_path.is_file():
         raise HTTPException(status_code=404, detail=f"Media file missing for {media_id}")
     return FileResponse(path=str(media_path), media_type=record["mime_type"])
+
+
+WEB_DIR = Path(os.environ.get("SITELEDGER_WEB_DIR") or Path(__file__).resolve().parent.parent / "web")
+
+
+def mount_operator_ui(target: FastAPI, web_dir: Path) -> bool:
+    """Serve the prebuilt operator cockpit from ``web_dir`` on the same origin as the API.
+
+    Only ``/``, ``/assets/*`` and the top-level files of the build are routed, so ``/api/*`` and
+    ``/mcp`` keep their own handlers (including the ``/mcp`` -> ``/mcp/`` redirect).
+    """
+    index_file = web_dir / "index.html"
+    if not index_file.is_file():
+        return False
+
+    def serve(path: Path):
+        def endpoint() -> FileResponse:
+            return FileResponse(path)
+
+        return endpoint
+
+    assets_dir = web_dir / "assets"
+    if assets_dir.is_dir():
+        target.mount("/assets", StaticFiles(directory=assets_dir), name="operator-ui-assets")
+    target.add_api_route("/", serve(index_file), methods=["GET"], include_in_schema=False)
+    for item in sorted(web_dir.iterdir()):
+        if item.is_file() and item.name != "index.html":
+            target.add_api_route(f"/{item.name}", serve(item), methods=["GET"], include_in_schema=False)
+    return True
+
+
+mount_operator_ui(app, WEB_DIR)

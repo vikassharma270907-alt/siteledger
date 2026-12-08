@@ -1,5 +1,7 @@
 """Official MCP Python SDK v2.3+ server exposing SiteLedger tools."""
 
+import os
+from collections.abc import Mapping
 from typing import Literal
 
 from mcp.server import MCPServer
@@ -9,9 +11,9 @@ from app import audit_db, catch_by, workflow
 from app.models import (
     ApprovalResult,
     CascadeResult,
+    CatchByPlanResponse,
     DeliveryVerificationResult,
     RiskRadarResponse,
-    CatchByPlanResponse,
     SiteWalkResult,
 )
 
@@ -99,8 +101,6 @@ def get_risk_radar(
 
 
 @mcp.tool(
-    name="approve_escalation_action",
-@mcp.tool(
     name="plan_catch_by_dates",
     description=(
         "Read-only catch-by dates: for each material, the last day a problem can be found and still be "
@@ -115,6 +115,8 @@ def plan_catch_by_dates(
     return catch_by.run_catch_by_plan(project_id=project_id, as_of_day=as_of_day)
 
 
+@mcp.tool(
+    name="approve_escalation_action",
     description=(
         "Resume a paused LangGraph approval checkpoint with Command(resume=...) and commit "
         "an idempotent SHA-256 hash-chained local advisory draft using server-derived approver identity."
@@ -133,24 +135,45 @@ def approve_escalation_action(
     )
 
 
+_LOCAL_HOSTS = ("127.0.0.1:*", "localhost:*", "[::1]:*", "testserver", "testserver:*")
+_LOCAL_ORIGINS = (
+    "http://127.0.0.1:*",
+    "http://localhost:*",
+    "http://[::1]:*",
+    "http://testserver",
+    "http://testserver:*",
+)
+
+
+def deployment_transport_allowlist(env: Mapping[str, str] | None = None) -> tuple[list[str], list[str]]:
+    """Return the (allowed_hosts, allowed_origins) lists for DNS-rebinding protection.
+
+    Local hosts are always allowed. A public deployment adds only its own hostname, taken from
+    Render's RENDER_EXTERNAL_HOSTNAME or the comma-separated SITELEDGER_ALLOWED_HOSTS, so the
+    protection stays on and arbitrary Host headers are still rejected with HTTP 421.
+    """
+    source = os.environ if env is None else env
+    hosts = list(_LOCAL_HOSTS)
+    origins = list(_LOCAL_ORIGINS)
+    candidates = source.get("SITELEDGER_ALLOWED_HOSTS", "").split(",")
+    candidates.append(source.get("RENDER_EXTERNAL_HOSTNAME", ""))
+    for raw in candidates:
+        host = raw.strip().lower().removeprefix("https://").removeprefix("http://").rstrip("/")
+        if not host or host in hosts:
+            continue
+        hosts.append(host)
+        origins.append(f"https://{host}")
+    return hosts, origins
+
+
+_allowed_hosts, _allowed_origins = deployment_transport_allowlist()
+
 mcp_asgi = mcp.streamable_http_app(
     streamable_http_path="/",
     transport_security=TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
-        allowed_hosts=[
-            "127.0.0.1:*",
-            "localhost:*",
-            "[::1]:*",
-            "testserver",
-            "testserver:*",
-        ],
-        allowed_origins=[
-            "http://127.0.0.1:*",
-            "http://localhost:*",
-            "http://[::1]:*",
-            "http://testserver",
-            "http://testserver:*",
-        ],
+        allowed_hosts=_allowed_hosts,
+        allowed_origins=_allowed_origins,
     ),
 )
 

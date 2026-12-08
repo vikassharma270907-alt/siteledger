@@ -157,7 +157,15 @@ Measured verbatim by running `cd backend && uv run python scripts/benchmark.py` 
 | Run 1 | `status="offline_fallback"`, `verdict="HOLD"`, `confidence=0.799`, `mode_used="offline_fallback"`, `latency_ms=6741.12`, `estimated_cost_usd=0.0` |
 | Run 2 | `status="offline_fallback"`, `verdict="HOLD"`, `confidence=0.799`, `mode_used="offline_fallback"`, `latency_ms=4778.33`, `estimated_cost_usd=0.0` |
 
-*Note on Hybrid Mode observation:* In the benchmark environment, `GEMINI_API_KEY` was present, YuNet blurred 1 synthetic face (`privacy_blocked=False`), and `google-genai` invoked `gemini-3.8-flash`, which returned `401 UNAUTHENTICATED` for the configured credential—triggering SiteLedger's visible `offline_fallback` to local RapidOCR at `$0.000000/run`.
+*Note on Hybrid Mode observation:* In the benchmark environment, `GEMINI_API_KEY` was present, YuNet blurred 1 synthetic face (`privacy_blocked=False`), and `google-genai` invoked `gemini-3.8-flash`, which returned `401 UNAUTHENTICATED` for the configured credential—triggering SiteLedger's visible `offline_fallback` to local RapidOCR at `$0.000000/run`. Photo and audio results now also carry `fallback_reason` (for example `Gemini API error 401 UNAUTHENTICATED: API key not valid…`, with any key redacted), and the Gate and Site-Walk panels show it, so an offline result is never mistaken for a model result. A Google AI Studio API key is required for hybrid mode; no live Gemini call has succeeded in this repository's measurements, so no hybrid accuracy or latency is claimed.
+
+### Where offline photo time goes
+
+Per-stage timings on the development machine (CPU, warm engines, 960×640 synthetic labels): RapidOCR detection and recognition 0.4–2.3 s per label, YuNet face detection 125–205 ms, local QR decode 93–130 ms, ShockWatch HSV check 14–32 ms. OCR dominates. Disabling RapidOCR's text-angle classifier produced identical text on all nine photo fixtures and cut total OCR time from 16.8 s to 13.7 s (about 18%); it is not enabled because rotated field labels would need it.
+
+### Offline verdicts and confidence
+
+All nine photo fixtures return their catalogued verdict in offline mode. The measured confidence per fixture, with the `w_tier` / `a_cross` / `c_fields` inputs, is tabulated in [CONTRACTS.md §4](CONTRACTS.md) and pinned by `backend/tests/test_verifier_cases.py`.
 
 ---
 
@@ -183,21 +191,47 @@ Measured verbatim by running `cd backend && uv run python scripts/benchmark.py` 
 ## 8. Verification & Test Commands
 
 ```bash
-# 1. Backend pytest suite (FastAPI, MCP Client E2E, LangGraph durable approvals, CPM, privacy)
+# 1. Backend pytest suite (FastAPI, MCP Client E2E, LangGraph durable approvals, CPM, privacy,
+#    hybrid fallback visibility, media isolation, Stage-0 Result contract)
 cd backend && uv run pytest -v
 
 # 2. Stdlib-only baseline schedule, 6 scenarios, and 8 material breakpoints check
 python verify_fixtures.py
 
-# 3. Frontend lint & TypeScript + Vite production build
-cd frontend && npm run lint && npm run build
+# 3. Stage-0 Result contract: F01–F08 and six scenarios validated against contracts/result.schema.json
+cd backend && uv run python -m app.result_contract
 
-# 4. Standalone Amber MCP Client demo
+# 4. Frontend lint, unit tests (Vitest + Testing Library), TypeScript + Vite production build
+cd frontend && npm run lint && npm test && npm run build
+
+# 5. Live browser E2E (Playwright): starts uvicorn on :8000 and vite preview on :4173 with an
+#    isolated temp database and media directory, offline mode only
+cd frontend && npx playwright install chromium && npm run test:e2e
+
+# 6. Standalone Amber MCP Client demo
 cd backend && uv run python scripts/demo_amber_mcp.py
 
-# 5. Reproducible latency & cost benchmark
+# 7. Reproducible latency & cost benchmark
 cd backend && uv run python scripts/benchmark.py
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs checks 1–4 on every push and pull request, then fails the backend job if the tests wrote any file into `backend/data/uploads` or `backend/data/redacted`. Codex PR review (`.github/workflows/codex-review.yml`) runs separately.
+
+### Runtime paths
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SITELEDGER_DB_PATH` | `backend/data/siteledger.db` | Audit ledger, approvals and media registry |
+| `SITELEDGER_CHECKPOINT_DB` | `backend/data/langgraph_checkpoints.db` | LangGraph `SqliteSaver` checkpoints |
+| `SITELEDGER_TEMP_DIR` | unset | When set, uploads go to `<dir>/uploads` and redacted images to `<dir>/redacted` |
+| `SITELEDGER_UPLOADS_DIR`, `SITELEDGER_REDACTED_DIR` | unset | Explicit overrides that take precedence over `SITELEDGER_TEMP_DIR` |
+| `SITELEDGER_APPROVER_ID` | `SUPT-INDUS-01` | Server-side approver identity |
+
+The test suite, the benchmark, the Amber demo and the Playwright run all point these at temporary directories, so none of them write into `backend/data/`.
+
+### Stage-0 Result contract
+
+`backend/app/result_contract.py` emits Draft 2020-12 `Result` envelopes for the `DEMO-DC7` dataset in `fixtures/`: exact PO-line receiving rules for cases F01–F08 and the six dated scenarios with integer-cent economics, all computed by the same CPM solver. It is a conformance surface for the published contract, separate from the operational `indus_dc1` API; see [CONTRACTS.md §5](CONTRACTS.md).
 
 ---
 
