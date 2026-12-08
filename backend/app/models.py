@@ -121,6 +121,7 @@ class DeliveryVerificationResult(BaseModel):
     privacy_blocked: bool = False
     shockwatch_triggered: bool = False
     mode_used: str = "offline"
+    fallback_reason: Optional[str] = None
     latency_ms: float = 0.0
     estimated_cost_usd: float = 0.0
     needs_human: bool
@@ -155,6 +156,7 @@ class SiteWalkResult(BaseModel):
     thread_id: str
     cascades: list[CascadeResult] = Field(default_factory=list)
     mode_used: str = "offline"
+    fallback_reason: Optional[str] = None
     latency_ms: float = 0.0
     estimated_cost_usd: float = 0.0
 

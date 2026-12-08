@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "synthetic": true,
+  "fixture_id": "FIX-09",
+  "audio_file": "sitewalk_gen04.wav",
+  "duration_sec": 60.0,
+  "sample_rate_hz": 16000,
+  "speaker_role": "ROLE-SUPT-01",
+  "device_id": "DEV-GATE-02",
+  "entries": [
+    {
+      "speaker_role": "ROLE-SUPT-01",
+      "device_id": "DEV-GATE-02",
+      "start_sec": 42.0,
+      "end_sec": 54.0,
+      "quote": "Generator G-04 pad concrete failed 7-day break; curing and submittal re-check slips PO-2026-0112 delivery by 15 days.",
+      "target_po": "PO-2026-0112",
+      "material_id": "MAT-GEN",
+      "conflict_type": "PAD_CURE_DELAY",
+      "estimated_delay_days": 15
+    }
+  ]
+}
