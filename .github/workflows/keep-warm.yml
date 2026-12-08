@@ -1,0 +1,24 @@
+name: Keep Render demo warm
+
+# Render free web services sleep after 15 minutes without traffic, and the next visit waits
+# about a minute for a cold start. During judging, ping the health check every 5 minutes.
+# Set the repository variable SITELEDGER_URL (for example https://siteledger-api.onrender.com)
+# to turn this on; without it the job is skipped. GitHub may delay scheduled runs.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: ${{ vars.SITELEDGER_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /api/health
+        env:
+          SITELEDGER_URL: ${{ vars.SITELEDGER_URL }}
+        run: curl -fsS --retry 3 --retry-delay 20 --max-time 120 "${SITELEDGER_URL%/}/api/health"

@@ -4,8 +4,11 @@ services:
     runtime: python
     plan: free
     rootDir: backend
-    buildCommand: pip install --upgrade pip uv && uv sync --frozen --no-dev
-    startCommand: uv run --frozen --no-dev uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # rapidocr-onnxruntime pulls in desktop OpenCV (opencv-python), which needs libGL on Linux and
+    # overwrites the same cv2 package as opencv-python-headless. Skip it on the server, and start
+    # with --no-sync so uv run does not add it back.
+    buildCommand: pip install --upgrade pip uv && uv sync --frozen --no-dev --no-install-package opencv-python
+    startCommand: uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
@@ -20,3 +23,10 @@ services:
         value: gemini-3.8-flash
       - key: GEMINI_API_KEY
         sync: false
+      # Free instances have 0.1 CPU and 512 MB: one OCR thread, fewer glibc malloc arenas.
+      - key: SITELEDGER_OCR_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: MALLOC_ARENA_MAX
+        value: "2"

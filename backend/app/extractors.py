@@ -92,13 +92,22 @@ def summarize_model_error(exc: Exception) -> str:
     return text
 
 
+def _rapidocr_thread_kwargs() -> dict[str, int]:
+    """Optional ONNX Runtime thread cap from SITELEDGER_OCR_THREADS (e.g. 1 on a 0.1-CPU host)."""
+    raw = os.environ.get("SITELEDGER_OCR_THREADS", "").strip()
+    if not raw.isdigit() or int(raw) < 1:
+        return {}
+    threads = int(raw)
+    return {"intra_op_num_threads": threads, "inter_op_num_threads": threads}
+
+
 def get_rapidocr() -> RapidOCR:
     """Return a thread-safe cached singleton RapidOCR instance."""
     global _RAPIDOCR_INSTANCE
     if _RAPIDOCR_INSTANCE is None:
         with _RAPIDOCR_LOCK:
             if _RAPIDOCR_INSTANCE is None:
-                _RAPIDOCR_INSTANCE = RapidOCR()
+                _RAPIDOCR_INSTANCE = RapidOCR(**_rapidocr_thread_kwargs())
     return _RAPIDOCR_INSTANCE
 
 
