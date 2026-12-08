@@ -7,6 +7,31 @@ SiteLedger is a deterministic construction gate-verification, CSI submittal comp
 
 ---
 
+## New: Catch-By Dates
+
+Every incoming material gets a **catch-by date**: the last day a problem with it can be found and still be fixed without moving handover.
+
+```text
+catch_by_day = latest start of the first activity that needs the material - recorded fix time (days)
+```
+
+If the catch-by date falls before the material arrives, a gate check can still find the problem but cannot protect handover. The check then has to happen at the source: a vendor's pre-shipment nameplate photo or factory test record, checked with the same `verify_delivery_photo` pipeline. Results on the `indus_dc1` demo project, using fix times already defined in the fixtures ([backend/data/assumptions/catch_by.json](backend/data/assumptions/catch_by.json)) and the synthetic $180,000/day rate:
+
+| Material | Arrives | Needed by (latest start) | Fix time | Catch-by | If found at the gate on arrival |
+|---|---|---|---|---|---|
+| `MAT-MVSWG` (Rev B vs Rev C) | Day 50 | A05, Day 62 | 14 d | Day 48 | `GATE_TOO_LATE`: handover Day 126, $360,000 |
+| `MAT-BUSWAY` (short-ship) | Day 64 | A08, Day 68 | 6 d | Day 62 | `GATE_TOO_LATE`: handover Day 126, $360,000 |
+| `MAT-GEN` (site-walk hold) | Day 55 | A06, Day 64 | 15 d | Day 49 | `GATE_TOO_LATE`: handover Day 130, $1,080,000 |
+| `MAT-CDU` (flange rework) | Day 56 | A09, Day 78 | 12 d | Day 66 | `IN_TIME`: 10 days to spare, handover Day 124, $0 |
+
+For 3 of the 4 materials with a recorded fix time, the receiving gate is already too late. Materials without a recorded fix time return `NO_FIX_DATA` with `needs_human=true` instead of a guessed date, and a catch-by date that has passed as of `as_of_day` returns `WINDOW_CLOSED`. The handover impact comes from a full CPM recompute. `backend/tests/test_catch_by.py` checks on 300 random schedules that finding a problem on the catch-by day keeps handover and finding it one day later moves handover by exactly one day.
+
+- MCP: `plan_catch_by_dates(project_id="indus_dc1", as_of_day=None)` returns `CatchByPlanResponse`
+- REST: `GET /api/catch-by?project_id=indus_dc1&as_of_day=40`
+- Cost: deterministic local Python, no model call, $0.00 per run
+
+---
+
 ## 1. 4-Layer Architecture
 
 ```text
@@ -79,7 +104,7 @@ cd frontend && npm install && npm run dev
 
 ## 4. Official MCP Python SDK v2.3+ Integration
 
-SiteLedger exposes 5 typed tools (`outputSchema` generated automatically from Pydantic v2 models) via `MCPServer("SiteLedger")` in [backend/app/mcp_server.py](backend/app/mcp_server.py):
+SiteLedger exposes 6 typed tools (`outputSchema` generated automatically from Pydantic v2 models) via `MCPServer("SiteLedger")` in [backend/app/mcp_server.py](backend/app/mcp_server.py):
 
 - `verify_delivery_photo(artifact_id, receiving_bay="Bay A", mode="offline", project_id="indus_dc1")`
 - `extract_sitewalk_decisions(artifact_id, zone_id="Zone-GenYard", synthetic_speaker_role="ROLE-SUPT-01", mode="offline", project_id="indus_dc1")`

@@ -13,13 +13,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from app import audit_db, cpm_engine, data_loader, extractors, privacy, workflow
+from app import audit_db, catch_by, cpm_engine, data_loader, extractors, privacy, workflow
 from app.mcp_server import mcp, mcp_asgi
 from app.models import (
     ApprovalResult,
     AuditTrailResponse,
     CascadeResult,
     DeliveryVerificationResult,
+    CatchByPlanResponse,
     FixtureSummary,
     PdfInspectResult,
     PendingApprovalItem,
@@ -269,6 +270,20 @@ def get_risk_radar(
 
 
 @app.get("/api/approvals")
+@app.get("/api/catch-by", response_model=CatchByPlanResponse)
+def get_catch_by(
+    project_id: str = Query(default="indus_dc1"),
+    as_of_day: int | None = Query(default=None, ge=0, le=3650),
+) -> CatchByPlanResponse:
+    """Return each material's catch-by date: the last day a problem can be found without moving handover."""
+    try:
+        return catch_by.run_catch_by_plan(project_id=project_id, as_of_day=as_of_day)
+    except (FileNotFoundError, KeyError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 def get_approvals() -> dict[str, list[PendingApprovalItem]]:
     """List paused and decided LangGraph approval checkpoints."""
     audit_db.init_db()

@@ -25,6 +25,7 @@ All endpoints and MCP tools share the exact same deterministic Python domain eng
 | `POST /api/verify-audio` | Multipart `file` OR form/JSON `fixture_id`, `zone_id`, `synthetic_speaker_role`, `mode`, `project_id` | `SiteWalkResult` | Extracts timestamped quotes & runs CPM cascades; pauses via `interrupt()` before draft RFIs |
 | `POST /api/simulate-cascade` | JSON `{"project_id": "indus_dc1", "material_id": str, "extra_delay_days": int, "daily_delay_cost_usd": float}` | `CascadeResult` | Read-only deterministic CPM math; immutable baseline |
 | `GET /api/risk-radar` | Query: `project_id="indus_dc1"`, `top_k=8` | `RiskRadarResponse` | Binary-search breaking points + `RiskScore = (1 - confidence) * (100 / bp)` |
+| `GET /api/catch-by` | Query: `project_id="indus_dc1"`, optional `as_of_day` | `CatchByPlanResponse` | Catch-by day = latest start of first consuming activity - recorded fix time (`backend/data/assumptions/catch_by.json`); statuses `IN_TIME`, `GATE_TOO_LATE`, `WINDOW_CLOSED`, `NO_FIX_DATA` |
 | `GET /api/approvals` | — | `{"items": PendingApprovalItem[]}` | Lists paused and decided LangGraph checkpoints |
 | `POST /api/approve` | JSON `{"thread_id": str, "decision": "approve"\|"edit"\|"reject", "notes": str}` | `ApprovalResult` | Resumes `Command(resume=...)`; derives `approver_id` locally |
 | `GET /api/audit-trail` | — | `AuditTrailResponse` | Full SHA-256 hash-chained log + `chain_verified` bool |
@@ -44,6 +45,7 @@ Mounted at `/mcp` via `mcp.streamable_http_app(streamable_http_path="/")` inside
 | `extract_sitewalk_decisions` | `artifact_id: str, zone_id: str = "Zone-GenYard", synthetic_speaker_role: str = "ROLE-SUPT-01", mode: Literal["hybrid", "offline"] = "offline", project_id: str = "indus_dc1"` | `SiteWalkResult` | Always pauses (`needs_human=True`) |
 | `simulate_delay_cascade` | `material_id: str, extra_delay_days: int, daily_delay_cost_usd: float = 180000.0, project_id: str = "indus_dc1"` | `CascadeResult` | Read-only deterministic math |
 | `get_risk_radar` | `project_id: str = "indus_dc1", top_k: int = 8` | `RiskRadarResponse` | Read-only deterministic math |
+| `plan_catch_by_dates` | `project_id: str = "indus_dc1", as_of_day: int \| None = None` | `CatchByPlanResponse` | Read-only deterministic math; `needs_human=true` on every status except `IN_TIME` |
 | `approve_escalation_action` | `thread_id: str, decision: Literal["approve", "reject", "edit"], notes: str = ""` | `ApprovalResult` | Resumes paused LangGraph checkpoint via `Command(resume=...)` |
 
 ---

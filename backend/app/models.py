@@ -284,3 +284,44 @@ class FixtureSummary(BaseModel):
     material_id: Optional[str] = None
     expected_verdict: Optional[str] = None
     media_id: str
+
+
+class CatchByItem(BaseModel):
+    """Catch-by date for one material: the last day a problem can be found and still be fixed without moving handover."""
+
+    material_id: str
+    material_name: str = ""
+    po_id: str = ""
+    activity_id: str = Field(description="First activity that needs the material (earliest latest start).")
+    activity_name: str = ""
+    arrival_day: int = Field(description="Baseline material arrival (ETA) day.")
+    latest_start_day: int = Field(description="Latest start of that activity without moving handover (CPM backward pass).")
+    fix_days: Optional[int] = Field(default=None, description="Recorded days from finding a problem to a usable replacement on site.")
+    problem: Optional[str] = None
+    catch_by_day: Optional[int] = Field(default=None, description="latest_start_day - fix_days: last day the problem can be found without moving handover.")
+    gate_margin_days: Optional[int] = Field(default=None, description="catch_by_day - arrival_day. Negative means a gate check on arrival is too late.")
+    days_left: Optional[int] = Field(default=None, description="catch_by_day - as_of_day, when as_of_day is given.")
+    status: Literal["IN_TIME", "GATE_TOO_LATE", "WINDOW_CLOSED", "NO_FIX_DATA"]
+    handover_day_if_found_at_gate: Optional[int] = Field(default=None, description="Handover day from a full CPM recompute if the problem is found at the gate on arrival.")
+    slip_days_if_found_at_gate: Optional[int] = None
+    exposure_usd_if_found_at_gate: Optional[float] = None
+    needs_human: bool
+    recommended_action: str
+    citations: list[Citation] = Field(default_factory=list)
+
+
+class CatchByPlanResponse(BaseModel):
+    """Typed envelope returned by plan_catch_by_dates and /api/catch-by."""
+
+    schema_version: str = "1.0"
+    synthetic: bool = True
+    project_id: str
+    as_of_day: Optional[int] = None
+    baseline_handover_day: int
+    daily_delay_cost_usd: float
+    assumption_source: str = ""
+    method: str = (
+        "catch_by_day = latest_start(first activity needing the material) - fix_days; "
+        "handover impact verified by full CPM recompute"
+    )
+    items: list[CatchByItem]

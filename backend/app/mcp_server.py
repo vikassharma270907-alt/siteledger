@@ -5,12 +5,13 @@ from typing import Literal
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
-from app import audit_db, workflow
+from app import audit_db, catch_by, workflow
 from app.models import (
     ApprovalResult,
     CascadeResult,
     DeliveryVerificationResult,
     RiskRadarResponse,
+    CatchByPlanResponse,
     SiteWalkResult,
 )
 
@@ -99,6 +100,21 @@ def get_risk_radar(
 
 @mcp.tool(
     name="approve_escalation_action",
+@mcp.tool(
+    name="plan_catch_by_dates",
+    description=(
+        "Read-only catch-by dates: for each material, the last day a problem can be found and still be "
+        "fixed without moving handover (latest start of the first activity that needs it minus the recorded "
+        "fix time). Flags materials whose gate check on arrival is already too late, with citations."
+    ),
+)
+def plan_catch_by_dates(
+    project_id: str = "indus_dc1",
+    as_of_day: int | None = None,
+) -> CatchByPlanResponse:
+    return catch_by.run_catch_by_plan(project_id=project_id, as_of_day=as_of_day)
+
+
     description=(
         "Resume a paused LangGraph approval checkpoint with Command(resume=...) and commit "
         "an idempotent SHA-256 hash-chained local advisory draft using server-derived approver identity."

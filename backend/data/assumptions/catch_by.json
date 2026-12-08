@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "synthetic": true,
+  "description": "Synthetic fix-time assumptions for catch-by dates. fix_days is the number of days from finding a problem to having a usable replacement or corrected unit on site. Each value reuses a delay already defined in the SiteLedger demo fixtures; replace with vendor-quoted fix times on a real project.",
+  "projects": {
+    "indus_dc1": {
+      "MAT-MVSWG": {
+        "fix_days": 14,
+        "problem": "Wrong revision on the nameplate (Rev B delivered, Rev C approved): factory retrofit",
+        "source": "backend/data/fixtures/fixture_catalog.json FIX-02 replacement_delay_days"
+      },
+      "MAT-BUSWAY": {
+        "fix_days": 6,
+        "problem": "Short-shipped tap-off boxes: replacement shipment",
+        "source": "backend/data/fixtures/fixture_catalog.json FIX-03 replacement_delay_days"
+      },
+      "MAT-GEN": {
+        "fix_days": 15,
+        "problem": "15-day generator hold of the size recorded on the site walk (pad cure delay)",
+        "source": "backend/data/fixtures/sitewalk_gen04_transcript.json estimated_delay_days (PAD_CURE_DELAY)"
+      },
+      "MAT-CDU": {
+        "fix_days": 12,
+        "problem": "Cooling CDU flange rework",
+        "source": "Demo scenario S4 (frontend/src/App.tsx, backend/tests/test_cpm_and_radar.py)"
+      }
+    }
+  }
+}
