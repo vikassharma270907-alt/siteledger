@@ -7,7 +7,7 @@ All endpoints and MCP tools share the exact same deterministic Python domain eng
 ## 1. Non-Negotiable Contract Rules
 
 1. **Opaque IDs Only:** MCP tools accept opaque `artifact_id` / `fixture_id` strings registered in the local artifact registry (`backend/data/fixtures/` and uploaded media registry), NEVER raw filesystem paths or arbitrary URLs.
-2. **Offline Deterministic Mode (`$0.00/run`):** Whenever `mode="offline"` or `GEMINI_API_KEY` is unset, extraction runs locally via YuNet + RapidOCR / PyMuPDF / synchronized transcript JSON with `estimated_cost_usd = 0.0`.
+2. **Offline Deterministic Mode (`$0.00/run`):** Whenever `mode="offline"` or `GEMINI_API_KEY` is unset, extraction runs locally via YuNet + RapidOCR / PyMuPDF / synchronized transcript JSON with `estimated_cost_usd = 0.0`. When `mode="hybrid"` is requested but the model call does not run (privacy block, missing key, or API error), `DeliveryVerificationResult` and `SiteWalkResult` report `mode_used = "offline_fallback"` and a `fallback_reason` string (API key redacted); `fallback_reason` is `null` otherwise.
 3. **Privacy Guard:** OpenCV `cv2.FaceDetectorYN` (YuNet) always runs on images before any external API call. Detected face regions are Gaussian-blurred locally (`faces_redacted >= 0`), and `privacy_blocked = True` blocks external network VLM calls whenever an unredacted or ambiguous person region is flagged.
 4. **Trusted Approver Identity:** `approver_id` is NEVER accepted from an LLM or unauthenticated model argument; it is always resolved server-side from local session/config (`SITELEDGER_APPROVER_ID`, default `"SUPT-INDUS-01"`).
 5. **Advisory Posture & Idempotency:** All NCR/RFI records are local simulated drafts. Side effects run strictly downstream of LangGraph `interrupt()` and commit once per `idempotency_key` inside a SHA-256 hash-chained SQLite WAL audit table (`INSERT OR IGNORE`, rejecting payload mismatches on duplicate keys).
@@ -56,7 +56,36 @@ Confidence = clip(w_tier * (0.4 + 0.6 * a_cross) * (0.5 + 0.5 * c_fields), 0.0, 
 
 - `w_tier`: QR/barcode `0.98`, dual OCR+VLM `0.94`, offline OCR `0.85`, timestamped audio `0.84`, degraded VLM `0.72`, unconfirmed `0.50`.
 - Force `needs_human = True` whenever `confidence < 0.78`, `verdict != "MATCH"`, or `shockwatch_triggered = True`.
-- Multiple conflicting values for a required field (e.g., `QTY: 9` and `QTY: 12` on `FIX-04`) MUST preserve all candidates and emit `verdict = "REVIEW"` with `confidence < 0.78` (`0.602`).
-- Low-contrast/glare degradation (e.g., `FIX-05`) MUST drop confidence below `0.78` (`0.441`) and emit `verdict = "REVIEW"`.
-- Unrecognized PO / part tag (`FIX-06`) MUST emit `verdict = "UNMATCHED"` with `confidence < 0.78` (`0.237`).
+- Multiple conflicting values for a required field (e.g., `QTY: 9` and `QTY: 12` on `FIX-04`) MUST preserve all candidates and emit `verdict = "REVIEW"` with `confidence < 0.78`.
+- Low-contrast/glare degradation (e.g., `FIX-05`) MUST drop confidence below `0.78` and emit `verdict = "REVIEW"`.
+- Unrecognized PO / part tag (`FIX-06`) MUST emit `verdict = "UNMATCHED"` with `confidence < 0.78`.
 - ShockWatch red trigger (`FIX-10`) MUST set `shockwatch_triggered = True`, force `verdict = "HOLD"` (or `"REVIEW"`), and set `needs_human = True`.
+
+### Measured offline values (`mode="offline"`, fixture default bay)
+
+These are the scores the offline pipeline produces today, pinned by `backend/tests/test_verifier_cases.py`. Hybrid mode can raise the tier to dual OCR+VLM (`0.94`) only when a Gemini call succeeds; when it does not, the result reports `mode_used="offline_fallback"` and a `fallback_reason`, and the offline scores below apply.
+
+| Fixture | Verdict | Confidence | `w_tier` / `a_cross` / `c_fields` |
+|---|---|---|---|
+| `FIX-01` clean switchgear | `MATCH` | `0.85` | 0.85 / 1.00 / 1.00 |
+| `FIX-02` superseded Rev B | `HOLD` | `0.799` | 0.85 / 0.90 / 1.00 |
+| `FIX-03` busway short-ship, wrong bay | `HOLD` | `0.799` | 0.85 / 0.90 / 1.00 |
+| `FIX-04` conflicting quantity | `REVIEW` | `0.5695` | 0.85 / 0.45 / 1.00 |
+| `FIX-05` glare, unreadable | `REVIEW` | `0.144`* | 0.72 / 0.00 / 0.00 |
+| `FIX-06` unknown vendor tag | `UNMATCHED` | `0.2` | 0.50 / 0.00 / 1.00 |
+| `FIX-07` QR-coded UPS | `MATCH` | `0.98` | 0.98 / 1.00 / 1.00 |
+| `FIX-08` hold-out chiller, Rev C vs D | `HOLD` | `0.799` | 0.85 / 0.90 / 1.00 |
+| `FIX-10` ShockWatch red | `HOLD` | `0.799` | 0.85 / 0.90 / 1.00 |
+
+\* `FIX-05` depends on how much the OCR engine reads from the degraded label (0 text boxes on the development machine), so the test asserts only `< 0.78`.
+
+---
+
+## 5. Stage-0 Result contract (`contracts/result.schema.json`)
+
+`backend/app/result_contract.py` emits Draft 2020-12 `Result` envelopes for the Stage-0 dataset in `fixtures/` (`DEMO-DC7`, cases `F01`–`F08`, six dated scenarios). It is a conformance surface, separate from the operational `indus_dc1` API above, and is not mounted on REST or MCP.
+
+- `verify_delivery` resolves the exact PO number and line (leading zeroes preserved), the approval effective on `as_of_day`, and the shipment asset record linking the label to the line. Precedence: missing or ambiguous identity → `REVIEW`; legible PO line absent from the snapshot → `UNMATCHED`; any missing, ambiguous or contradicted required value → `REVIEW`; a verified discrepancy → `HOLD`; otherwise `MATCH`. Impact stays `unavailable` (`NO_DATED_SCENARIO`) unless a matching dated scenario is selected.
+- `simulate_schedule_impact` runs `cpm_engine.solve_cpm` on the handover's ancestor subgraph and reports integer-cent economics, tie-preserving controlling activities and source anchors for every scenario, quote and cost assumption it uses.
+- Confidence uses the same formula: offline OCR tier when the line resolves, unconfirmed tier otherwise; `a_cross` is the weakest per-field agreement (`1 / distinct values` across label candidates and the linked shipment record); `c_fields` is the share of required label fields read.
+- `backend/tests/test_result_contract.py` validates every envelope against the schema, checks the runtime referential rules from `contracts/README.md` (unique source IDs, every reference resolves, project records cite the active snapshot) and compares verdicts, reason codes and scenario arithmetic with `fixtures/delivery_cases.json` and `fixtures/schedule_expected.json`. `cd backend; uv run python -m app.result_contract` prints the same check as a table.
