@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "project_id": "holdout_chiller_ch01",
+  "project_name": "Holdout Zero-Shot Chiller Package (CH-01)",
+  "synthetic": true,
+  "daily_delay_cost_usd": 125000.0,
+  "assumption_source": "Synthetic unseen holdout assumption: $125,000/day thermal cooling commissioning delay exposure",
+  "activities": {
+    "H01": {
+      "name": "Chiller Yard Housekeeping Pads",
+      "dur": 12,
+      "preds": [],
+      "mat": null
+    },
+    "H02": {
+      "name": "Centrifugal Chiller Set & Piping Tie-In",
+      "dur": 18,
+      "preds": ["H01"],
+      "mat": "MAT-CHILLER"
+    },
+    "H03": {
+      "name": "Chiller Plant Hydronic Balance & Handover",
+      "dur": 10,
+      "preds": ["H02"],
+      "mat": null
+    }
+  },
+  "materials": {
+    "MAT-CHILLER": {
+      "po_id": "PO-2026-0999",
+      "csi_section": "23 64 16",
+      "csi_title": "Centrifugal Water Chillers",
+      "part_tag": "CH-01",
+      "approved_revision": "Rev D",
+      "expected_qty": 2,
+      "receiving_bay": "Bay D",
+      "eta": 14,
+      "confidence": 0.86,
+      "expedite_cost_per_day": 16000.0,
+      "max_recover_days": 4,
+      "submittal_doc": "csi_23_64_16_chiller_holdout.pdf",
+      "vendor_code": "VEND-SYNTH-99"
+    }
+  }
+}

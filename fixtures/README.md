@@ -1,0 +1,10 @@
+# Synthetic development dataset
+
+All labels, equipment models, records, dates and costs are fictional. No real people, vendors, products, project documents or buyer data are represented. Project data are a new evidence wrapper for the 12-activity schedule from the supplied brief, with a separate zero-duration handover node. The sources for each claim are JSON rows within `project.json` plus observed image regions. `source_notes` records the assumption or quote represented by each scenario.
+
+- `project.json` is the known project snapshot and simulation input. Track IDs exactly. `shipment_assets` describes revision declarations tied to the observed asset IDs. `approvals` supplies the authoritative expected revision for each PO line as of the project day.
+- `delivery_cases.json` supplies inputs to a **test-only extraction adapter** with confidence 1 for each provided candidate and human-annotated truth. Keep `expected` and `description` outside the production data path. Images give F01–F04 real OCR smoke inputs. F05–F08 are structured rule cases and should acquire independently generated media before deployment benchmarking.
+- `schedule_expected.json` contains the baseline plus six scenario outcomes, baseline path and eight breakpoints. Run `python verify_fixtures.py` from the package root to recompute schedule assertions independently.
+- The four PNGs are OCR development fixtures rendered in two label styles. They are synthetic raster labels and do not represent measured field performance. The known chiller example is a transfer smoke test. A blind split requires separate templates and labels as described in the evaluation guide.
+
+For source pointers use JSON Pointer for structured records, geometry expressed in normalized image orientation with an explicit pixel coordinate convention, and a stored operator record when a person enters the observed bay. An unavailable OCR span remains absent. Add synthetic asset or packing records when demonstrating a revision check. A printed revision on its own is insufficient for the MVP comparison.

@@ -1,0 +1,15 @@
+{
+  "currency": "USD",
+  "assumptions": "All values synthetic. Monetary values are integer cents. Null net avoided cost means no comparison scenario selected.",
+  "baseline_handover_day": 124,
+  "baseline_controlling_activity_ids": ["A01","A03","A07","A08","A10","A11","A12","H0"],
+  "first_handover_moving_shift_days": {"STEEL":3,"XFMR":12,"MVSG":13,"GEN":10,"UPS":3,"BWAY":5,"CDU":23,"CABLE":5},
+  "scenarios": [
+    {"id":"SG-REPLACEMENT","handover_day":126,"delay_days":2,"exposure_cents":36000000,"option_cost_cents":0,"net_avoided_cents":null},
+    {"id":"SG-EXPEDITE","handover_day":124,"delay_days":0,"exposure_cents":0,"option_cost_cents":3600000,"net_avoided_cents":32400000},
+    {"id":"COOLING-SLIP","handover_day":124,"delay_days":0,"exposure_cents":0,"option_cost_cents":0,"net_avoided_cents":null},
+    {"id":"BUSWAY-SLIP","handover_day":126,"delay_days":2,"exposure_cents":36000000,"option_cost_cents":0,"net_avoided_cents":null},
+    {"id":"GEN-SLIP","handover_day":130,"delay_days":6,"exposure_cents":108000000,"option_cost_cents":0,"net_avoided_cents":null},
+    {"id":"GEN-EXPEDITE","handover_day":125,"delay_days":1,"exposure_cents":18000000,"option_cost_cents":11000000,"net_avoided_cents":79000000}
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "project_id": "DEMO-DC7",
+  "snapshot_id": "DC7-BASE-V1",
+  "synthetic": true,
+  "currency": "USD",
+  "as_of_day": 48,
+  "handover_id": "H0",
+  "delay_cost_cents_per_day": 18000000,
+  "cost_source_id": "COST-1",
+  "materials": {
+    "STEEL": 18, "XFMR": 33, "MVSG": 50, "GEN": 55,
+    "UPS": 48, "BWAY": 64, "CDU": 56, "CABLE": 80
+  },
+  "activities": [
+    {"id":"A01","name":"Site grading and pad prep","duration":20,"predecessors":[],"materials":[]},
+    {"id":"A02","name":"Electrical yard pads","duration":15,"predecessors":["A01"],"materials":[]},
+    {"id":"A03","name":"Data hall shell","duration":30,"predecessors":["A01"],"materials":["STEEL"]},
+    {"id":"A04","name":"Transformer set","duration":18,"predecessors":["A02"],"materials":["XFMR"]},
+    {"id":"A05","name":"Switchgear installation","duration":22,"predecessors":["A04"],"materials":["MVSG"]},
+    {"id":"A06","name":"Generator rigging","duration":20,"predecessors":["A02"],"materials":["GEN"]},
+    {"id":"A07","name":"UPS and battery room","duration":18,"predecessors":["A03"],"materials":["UPS"]},
+    {"id":"A08","name":"Busway installation","duration":16,"predecessors":["A03","A07"],"materials":["BWAY"]},
+    {"id":"A09","name":"Cooling unit installation","duration":20,"predecessors":["A03"],"materials":["CDU"]},
+    {"id":"A10","name":"Electrical tie-in","duration":14,"predecessors":["A05","A06","A08"],"materials":["CABLE"]},
+    {"id":"A11","name":"Integrated systems testing","duration":16,"predecessors":["A09","A10"],"materials":[]},
+    {"id":"A12","name":"Final commissioning","duration":10,"predecessors":["A11"],"materials":[]},
+    {"id":"H0","name":"Handover","duration":0,"predecessors":["A12"],"materials":[]}
+  ],
+  "purchase_order_lines": [
+    {"po_id":"PO-4108","line":"010","material_id":"MVSG","model":"DEMO-SG-2B","expected_lot_qty":1,"bay":"A","approval_id":"APR-SG"},
+    {"po_id":"PO-4119","line":"020","material_id":"BWAY","model":"DEMO-BW-12","expected_lot_qty":12,"bay":"A","approval_id":"APR-BW"},
+    {"po_id":"PO-4124","line":"010","material_id":"CDU","model":"DEMO-CH-7","expected_lot_qty":1,"bay":"C","approval_id":"APR-CH"}
+  ],
+  "approvals": [
+    {"id":"APR-SG","po_id":"PO-4108","line":"010","model":"DEMO-SG-2B","approved_revision":"C","effective_day":45},
+    {"id":"APR-BW","po_id":"PO-4119","line":"020","model":"DEMO-BW-12","approved_revision":"B","effective_day":40},
+    {"id":"APR-CH","po_id":"PO-4124","line":"010","model":"DEMO-CH-7","approved_revision":"A","effective_day":45}
+  ],
+  "shipment_assets": [
+    {"asset_id":"AS-SG-07","po_id":"PO-4108","line":"010","declared_revision":"B"},
+    {"asset_id":"AS-SG-08","po_id":"PO-4108","line":"010","declared_revision":"C"},
+    {"asset_id":"AS-BW-31","po_id":"PO-4119","line":"020","declared_revision":"B"},
+    {"asset_id":"AS-CH-11","po_id":"PO-4124","line":"010","declared_revision":"A"}
+  ],
+  "scenarios": [
+    {"id":"SG-REPLACEMENT","kind":"mock_vendor_quote","source_id":"QUOTE-SG-1","overrides":{"MVSG":64},"incremental_cost_cents":0,"compare_to":null},
+    {"id":"SG-EXPEDITE","kind":"mock_vendor_quote","source_id":"QUOTE-SG-2","overrides":{"MVSG":62},"incremental_cost_cents":3600000,"compare_to":"SG-REPLACEMENT"},
+    {"id":"COOLING-SLIP","kind":"hypothetical","source_id":"WHATIF-CDU-1","overrides":{"CDU":68},"incremental_cost_cents":0,"compare_to":null},
+    {"id":"BUSWAY-SLIP","kind":"hypothetical","source_id":"WHATIF-BWAY-1","overrides":{"BWAY":70},"incremental_cost_cents":0,"compare_to":null},
+    {"id":"GEN-SLIP","kind":"hypothetical","source_id":"WHATIF-GEN-1","overrides":{"GEN":70},"incremental_cost_cents":0,"compare_to":null},
+    {"id":"GEN-EXPEDITE","kind":"hypothetical","source_id":"WHATIF-GEN-2","overrides":{"GEN":65},"incremental_cost_cents":11000000,"compare_to":"GEN-SLIP"}
+  ],
+  "source_notes": {
+    "COST-1": "Synthetic assumption: $180,000 USD of modeled exposure for each added day of handover delay.",
+    "QUOTE-SG-1": "Synthetic quote for MVSG: replacement unit ready for installation on Day 64 after inspection release.",
+    "QUOTE-SG-2": "Synthetic quote for MVSG: expedited replacement ready for installation on Day 62 for an incremental 36,000 USD.",
+    "WHATIF-CDU-1": "Operator hypothetical: CDU ready Day 68, twelve days after baseline.",
+    "WHATIF-BWAY-1": "Operator hypothetical: BWAY ready Day 70, six days after baseline.",
+    "WHATIF-GEN-1": "Operator hypothetical: GEN ready Day 70, fifteen days after baseline.",
+    "WHATIF-GEN-2": "Operator hypothetical: GEN ready Day 65 at an incremental cost of 110,000 USD."
+  }
+}

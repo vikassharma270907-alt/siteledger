@@ -1,0 +1,17 @@
+{
+    "claudeCode.maxEffortLevel":  "max",
+    "claudeCode.alwaysThinkingEnabled":  true,
+    "terminal.integrated.env.windows":  {
+                                            "CLI_HUB_NO_ANALYTICS":  "1",
+                                            "DO_NOT_TRACK":  "1",
+                                            "ARCHIFY_UPDATE_CHECK_DISABLED":  "1"
+                                        },
+    "antigravity.maxThinkingTokens":  65536,
+    "antigravity.reasoningEffort":  "high",
+    "antigravity.swarm.defaultModel":  "claude-opus-4-6-thinking",
+    "antigravity.swarm.enabled":  true,
+    "antigravity.effortLevel":  "max",
+    "antigravity.useAiCredits":  true,
+    "claudeCode.effortLevel":  "max",
+    "antigravity.alwaysThinkingEnabled":  true
+}

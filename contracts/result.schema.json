@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://siteledger.example/schemas/result-v1.json",
+  "title": "SiteLedger result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation", "project_id", "snapshot_id", "result_id", "synthetic", "verification", "impact", "sources"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "operation": {"enum": ["verify_delivery", "simulate_schedule_impact"]},
+    "project_id": {"$ref": "#/$defs/id"},
+    "snapshot_id": {"$ref": "#/$defs/id"},
+    "result_id": {"$ref": "#/$defs/id"},
+    "synthetic": {"type": "boolean"},
+    "verification": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/verification"}]},
+    "impact": {"oneOf": [{"$ref": "#/$defs/unavailable"}, {"$ref": "#/$defs/scenario"}]},
+    "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}, "minItems": 1}
+  },
+  "allOf": [
+    {"if": {"properties": {"operation": {"const": "verify_delivery"}}}, "then": {"properties": {"verification": {"$ref": "#/$defs/verification"}}}},
+    {"if": {"properties": {"operation": {"const": "simulate_schedule_impact"}}}, "then": {"properties": {"verification": {"type": "null"}}}}
+  ],
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 180},
+    "refs": {"type": "array", "items": {"$ref": "#/$defs/id"}, "minItems": 1, "uniqueItems": true},
+    "day": {"type": "integer", "minimum": 0},
+    "amount": {"type": "integer", "minimum": 0},
+    "impactConfidence": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "value"],
+      "properties": {"kind": {"const": "heuristic_source_sufficiency"}, "value": {"type": "number", "minimum": 0, "maximum": 1}}
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "kind", "document_id", "document_version", "locator", "text"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["image_region", "project_record", "operator_input", "assumption"]},
+        "document_id": {"$ref": "#/$defs/id"},
+        "document_version": {"$ref": "#/$defs/id"},
+        "locator": {
+          "oneOf": [
+            {"type": "object", "additionalProperties": false, "required": ["json_pointer"], "properties": {"json_pointer": {"type": "string", "pattern": "^/"}}},
+            {"type": "object", "additionalProperties": false, "required": ["bbox_px"], "properties": {"bbox_px": {"description": "x, y, width, height in an orientation-normalized image", "type": "array", "prefixItems": [{"$ref": "#/$defs/day"}, {"$ref": "#/$defs/day"}, {"type": "integer", "minimum": 1}, {"type": "integer", "minimum": 1}], "minItems": 4, "maxItems": 4}}}
+          ]
+        },
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "unavailable": {
+      "type": "object", "additionalProperties": false, "required": ["status", "reason_code", "confidence", "source_ids"],
+      "properties": {
+        "status": {"const": "unavailable"},
+        "reason_code": {"enum": ["NO_DATED_SCENARIO", "SCENARIO_SOURCE_UNRESOLVED", "SCHEDULE_CONTEXT_INCOMPLETE"]},
+        "confidence": {"$ref": "#/$defs/impactConfidence"}, "source_ids": {"$ref": "#/$defs/refs"}
+      }
+    },
+    "scenario": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "scenario_id", "basis", "baseline_handover_day", "scenario_handover_day", "delay_days", "controlling_activity_ids", "economics", "confidence", "source_ids"],
+      "properties": {
+        "status": {"const": "scenario"}, "scenario_id": {"$ref": "#/$defs/id"},
+        "basis": {"enum": ["mock_vendor_quote", "hypothetical", "vendor_quote"]},
+        "baseline_handover_day": {"$ref": "#/$defs/day"},
+        "scenario_handover_day": {"$ref": "#/$defs/day"},
+        "delay_days": {"$ref": "#/$defs/day"},
+        "controlling_activity_ids": {"$ref": "#/$defs/refs"},
+        "economics": {
+          "type": "object", "additionalProperties": false,
+          "required": ["currency", "exposure_cents", "option_cost_cents", "comparison_scenario_id", "net_avoided_cents"],
+          "properties": {
+            "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+            "exposure_cents": {"$ref": "#/$defs/amount"}, "option_cost_cents": {"$ref": "#/$defs/amount"},
+            "comparison_scenario_id": {"type": ["string", "null"]}, "net_avoided_cents": {"type": ["integer", "null"]}
+          }
+        },
+        "confidence": {"$ref": "#/$defs/impactConfidence"}, "source_ids": {"$ref": "#/$defs/refs"}
+      }
+    },
+    "verification": {
+      "type": "object", "additionalProperties": false,
+      "required": ["verdict", "needs_human", "po_id", "line", "review_id", "confidence", "decision_source_ids", "findings", "next_action"],
+      "properties": {
+        "verdict": {"enum": ["MATCH", "HOLD", "REVIEW", "UNMATCHED"]},
+        "needs_human": {"type": "boolean"}, "po_id": {"type": ["string", "null"]},
+        "line": {"type": ["string", "null"]}, "review_id": {"type": ["string", "null"]},
+        "confidence": {
+          "type": "object", "additionalProperties": false, "required": ["kind", "value"],
+          "properties": {"kind": {"const": "heuristic_evidence_sufficiency"}, "value": {"type": "number", "minimum": 0, "maximum": 1}}
+        },
+        "decision_source_ids": {"$ref": "#/$defs/refs"},
+        "findings": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["field", "reason_code", "observed", "required", "source_ids"],
+          "properties": {"field": {"$ref": "#/$defs/id"}, "reason_code": {"$ref": "#/$defs/id"}, "observed": {"type": ["string", "integer", "null"]}, "required": {"type": ["string", "integer", "null"]}, "source_ids": {"$ref": "#/$defs/refs"}}
+        }},
+        "next_action": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {"if": {"properties": {"verdict": {"const": "MATCH"}}}, "then": {"properties": {"needs_human": {"const": false}, "review_id": {"type": "null"}}}, "else": {"properties": {"needs_human": {"const": true}}}}
+      ]
+    }
+  }
+}

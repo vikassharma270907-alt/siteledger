@@ -1,0 +1,20 @@
+{
+  "schema_version":"1.0", "operation":"verify_delivery", "project_id":"DEMO-DC7", "snapshot_id":"DC7-BASE-V1", "result_id":"DEMO-VERIFY-2", "synthetic":true,
+  "verification":{
+    "verdict":"HOLD", "needs_human":true, "po_id":"PO-4108", "line":"010", "review_id":"DEMO-REV-2",
+    "confidence":{"kind":"heuristic_evidence_sufficiency","value":0.93},
+    "decision_source_ids":["label-record","label-revision","shipment-record","po-record","approval-record","operator-record"],
+    "findings":[{"field":"revision","reason_code":"REVISION_MISMATCH","observed":"B","required":"C","source_ids":["label-revision","shipment-record","approval-record"]}],
+    "next_action":"Hold for receiving review. Ask the submittal owner to confirm the shipment and procurement to request a dated replacement or release option."
+  },
+  "impact":{"status":"unavailable","reason_code":"NO_DATED_SCENARIO","confidence":{"kind":"heuristic_source_sufficiency","value":0},"source_ids":["scenario-selection"]},
+  "sources":[
+    {"id":"label-record","kind":"image_region","document_id":"f02-old-revision.png","document_version":"synthetic-v1","locator":{"bbox_px":[56,159,800,322]},"text":"PO: PO-4108; LINE: 010; ASSET: AS-SG-07; MODEL: DEMO-SG-2B; REV: B; QTY: 1; BAY: A"},
+    {"id":"label-revision","kind":"image_region","document_id":"f02-old-revision.png","document_version":"synthetic-v1","locator":{"bbox_px":[55,347,205,41]},"text":"REV: B"},
+    {"id":"shipment-record","kind":"project_record","document_id":"project.json","document_version":"DC7-BASE-V1","locator":{"json_pointer":"/shipment_assets/0"},"text":"AS-SG-07 linked to PO-4108 line 010, declared revision B"},
+    {"id":"po-record","kind":"project_record","document_id":"project.json","document_version":"DC7-BASE-V1","locator":{"json_pointer":"/purchase_order_lines/0"},"text":"PO-4108 line 010, DEMO-SG-2B, expected lot quantity 1, Bay A"},
+    {"id":"approval-record","kind":"project_record","document_id":"project.json","document_version":"DC7-BASE-V1","locator":{"json_pointer":"/approvals/0"},"text":"APR-SG approved revision C, effective Day 45"},
+    {"id":"operator-record","kind":"operator_input","document_id":"delivery_cases.json","document_version":"synthetic-v1","locator":{"json_pointer":"/cases/1/observed_bay"},"text":"A"},
+    {"id":"scenario-selection","kind":"operator_input","document_id":"delivery_cases.json","document_version":"synthetic-v1","locator":{"json_pointer":"/cases/1/selected_scenario_id"},"text":"No readiness scenario selected."}
+  ]
+}

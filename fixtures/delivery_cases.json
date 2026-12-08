@@ -1,0 +1,15 @@
+{
+  "schema_version":"1.0",
+  "synthetic":true,
+  "injected_test_only":true,
+  "cases":[
+    {"id":"F01","description":"Complete linked switchgear, approved revision","image":"f01-clean.png","observed_bay":"A","candidates":{"po_id":["PO-4108"],"line":["010"],"asset_id":["AS-SG-08"],"model":["DEMO-SG-2B"],"revision":["C"],"declared_qty":[1],"bay":["A"]},"expected":{"verdict":"MATCH","needs_human":false,"reason_codes":[]}},
+    {"id":"F02","description":"Known switchgear asset has superseded shipment revision","image":"f02-old-revision.png","observed_bay":"A","selected_scenario_id":null,"candidates":{"po_id":["PO-4108"],"line":["010"],"asset_id":["AS-SG-07"],"model":["DEMO-SG-2B"],"revision":["B"],"declared_qty":[1],"bay":["A"]},"expected":{"verdict":"HOLD","needs_human":true,"reason_codes":["REVISION_MISMATCH"]}},
+    {"id":"F03","description":"Busway label declares 9 instead of 12 and receiving bay differs","image":"f03-busway-short.png","observed_bay":"B","candidates":{"po_id":["PO-4119"],"line":["020"],"asset_id":["AS-BW-31"],"model":["DEMO-BW-12"],"revision":["B"],"declared_qty":[9],"bay":["A"]},"expected":{"verdict":"HOLD","needs_human":true,"reason_codes":["DECLARED_QUANTITY_MISMATCH","OBSERVED_BAY_MISMATCH"]}},
+    {"id":"F04","description":"Two declared quantities disagree","image":"f04-conflicting-qty.png","observed_bay":"A","candidates":{"po_id":["PO-4119"],"line":["020"],"asset_id":["AS-BW-31"],"model":["DEMO-BW-12"],"revision":["B"],"declared_qty":[9,12],"bay":["A"]},"expected":{"verdict":"REVIEW","needs_human":true,"reason_codes":["CONFLICTING_EVIDENCE"]}},
+    {"id":"F05","description":"Unreadable identity line","observed_bay":"A","candidates":{"po_id":["PO-4108"],"asset_id":["AS-SG-07"],"model":["DEMO-SG-2B"],"revision":["B"],"declared_qty":[1],"bay":["A"]},"expected":{"verdict":"REVIEW","needs_human":true,"reason_codes":["MISSING_IDENTITY"]}},
+    {"id":"F06","description":"Legible unknown line","observed_bay":"A","candidates":{"po_id":["PO-9999"],"line":["010"],"asset_id":["AS-UN-10"],"model":["DEMO-GENERIC"],"revision":["A"],"declared_qty":[1],"bay":["A"]},"expected":{"verdict":"UNMATCHED","needs_human":true,"reason_codes":["PO_LINE_NOT_IN_SNAPSHOT"]}},
+    {"id":"F07","description":"Positive chiller transfer for development. Known to the builder","observed_bay":"C","candidates":{"po_id":["PO-4124"],"line":["010"],"asset_id":["AS-CH-11"],"model":["DEMO-CH-7"],"revision":["A"],"declared_qty":[1],"bay":["C"]},"expected":{"verdict":"MATCH","needs_human":false,"reason_codes":[]}},
+    {"id":"F08","description":"Printed revision disagrees with the linked asset declaration","observed_bay":"A","candidates":{"po_id":["PO-4108"],"line":["010"],"asset_id":["AS-SG-07"],"model":["DEMO-SG-2B"],"revision":["C"],"declared_qty":[1],"bay":["A"]},"expected":{"verdict":"REVIEW","needs_human":true,"reason_codes":["SHIPMENT_RECORD_CONFLICT"]}}
+  ]
+}

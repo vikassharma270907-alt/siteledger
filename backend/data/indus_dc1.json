@@ -1,0 +1,204 @@
+{
+  "schema_version": "1.0",
+  "project_id": "indus_dc1",
+  "project_name": "Indus-DC1 (25 MW Synthetic AI Data Center)",
+  "synthetic": true,
+  "daily_delay_cost_usd": 180000.0,
+  "assumption_source": "Synthetic demo assumption: $180,000/day (~$7,200/MW/day combined liquidated damages and lost colocation revenue)",
+  "activities": {
+    "A01": {
+      "name": "Site Grading & Pad Prep",
+      "dur": 20,
+      "preds": [],
+      "mat": null
+    },
+    "A02": {
+      "name": "Electrical Yard Concrete Pads",
+      "dur": 15,
+      "preds": ["A01"],
+      "mat": null
+    },
+    "A03": {
+      "name": "Data Hall Core & Shell Steel",
+      "dur": 30,
+      "preds": ["A01"],
+      "mat": "MAT-STEEL"
+    },
+    "A04": {
+      "name": "Utility Substation & MV Transformer Set",
+      "dur": 18,
+      "preds": ["A02"],
+      "mat": "MAT-XFMR"
+    },
+    "A05": {
+      "name": "Medium-Voltage Switchgear Install (15kV)",
+      "dur": 22,
+      "preds": ["A04"],
+      "mat": "MAT-MVSWG"
+    },
+    "A06": {
+      "name": "Backup Diesel Generator Rigging (3MW x4)",
+      "dur": 20,
+      "preds": ["A02"],
+      "mat": "MAT-GEN"
+    },
+    "A07": {
+      "name": "UPS & Battery Room Fit-out",
+      "dur": 18,
+      "preds": ["A03"],
+      "mat": "MAT-UPS"
+    },
+    "A08": {
+      "name": "Overhead Busway & Tap-Off Boxes (Hall A)",
+      "dur": 16,
+      "preds": ["A03", "A07"],
+      "mat": "MAT-BUSWAY"
+    },
+    "A09": {
+      "name": "CRAH / Liquid Cooling CDU Install",
+      "dur": 20,
+      "preds": ["A03"],
+      "mat": "MAT-CDU"
+    },
+    "A10": {
+      "name": "MV-to-UPS-to-Busway Electrical Tie-In",
+      "dur": 14,
+      "preds": ["A05", "A06", "A08"],
+      "mat": "MAT-CABLE"
+    },
+    "A11": {
+      "name": "Integrated Systems Testing (IST Level 4)",
+      "dur": 16,
+      "preds": ["A09", "A10"],
+      "mat": null
+    },
+    "A12": {
+      "name": "Cx Level 5 Energization & Handover",
+      "dur": 10,
+      "preds": ["A11"],
+      "mat": null
+    }
+  },
+  "materials": {
+    "MAT-STEEL": {
+      "po_id": "PO-2026-0101",
+      "csi_section": "05 12 00",
+      "csi_title": "Structural Steel Framing",
+      "part_tag": "S-1",
+      "approved_revision": "Rev A",
+      "expected_qty": 40,
+      "receiving_bay": "Bay A",
+      "eta": 18,
+      "confidence": 0.92,
+      "expedite_cost_per_day": 12000.0,
+      "max_recover_days": 3,
+      "submittal_doc": "csi_05_12_00_steel.pdf",
+      "vendor_code": "VEND-SYNTH-01"
+    },
+    "MAT-XFMR": {
+      "po_id": "PO-2026-0104",
+      "csi_section": "26 12 19",
+      "csi_title": "Pad-Mounted Liquid-Filled Transformers (25 MVA)",
+      "part_tag": "XFMR-25MVA",
+      "approved_revision": "Rev B",
+      "expected_qty": 2,
+      "receiving_bay": "Bay C",
+      "eta": 33,
+      "confidence": 0.88,
+      "expedite_cost_per_day": 25000.0,
+      "max_recover_days": 4,
+      "submittal_doc": "csi_26_12_19_xfmr.pdf",
+      "vendor_code": "VEND-SYNTH-02"
+    },
+    "MAT-MVSWG": {
+      "po_id": "PO-2026-0108",
+      "csi_section": "26 13 00",
+      "csi_title": "Medium-Voltage Switchgear (15kV)",
+      "part_tag": "SG-2B",
+      "approved_revision": "Rev C",
+      "expected_qty": 1,
+      "receiving_bay": "Bay A",
+      "eta": 50,
+      "confidence": 0.85,
+      "expedite_cost_per_day": 18000.0,
+      "max_recover_days": 5,
+      "submittal_doc": "csi_26_13_00_mvswg.pdf",
+      "vendor_code": "VEND-SYNTH-03"
+    },
+    "MAT-GEN": {
+      "po_id": "PO-2026-0112",
+      "csi_section": "26 32 13",
+      "csi_title": "Engine Generators (3.0 MW Diesel x4)",
+      "part_tag": "G-04",
+      "approved_revision": "Rev B",
+      "expected_qty": 4,
+      "receiving_bay": "Bay C",
+      "eta": 55,
+      "confidence": 0.56,
+      "expedite_cost_per_day": 22000.0,
+      "max_recover_days": 5,
+      "submittal_doc": "csi_26_32_13_gen.pdf",
+      "vendor_code": "VEND-SYNTH-04"
+    },
+    "MAT-UPS": {
+      "po_id": "PO-2026-0115",
+      "csi_section": "26 33 53",
+      "csi_title": "Static Uninterruptible Power Supply (1.5 MW)",
+      "part_tag": "U-1A",
+      "approved_revision": "Rev A",
+      "expected_qty": 2,
+      "receiving_bay": "Bay B",
+      "eta": 48,
+      "confidence": 0.84,
+      "expedite_cost_per_day": 15000.0,
+      "max_recover_days": 3,
+      "submittal_doc": "csi_26_33_53_ups.pdf",
+      "vendor_code": "VEND-SYNTH-05"
+    },
+    "MAT-BUSWAY": {
+      "po_id": "PO-2026-0119",
+      "csi_section": "26 25 00",
+      "csi_title": "Enclosed Bus Assemblies (800A Copper Busway)",
+      "part_tag": "BW-800A",
+      "approved_revision": "Rev C",
+      "expected_qty": 12,
+      "receiving_bay": "Bay A",
+      "eta": 64,
+      "confidence": 0.78,
+      "expedite_cost_per_day": 6500.0,
+      "max_recover_days": 4,
+      "submittal_doc": "csi_26_25_00_busway.pdf",
+      "vendor_code": "VEND-SYNTH-06"
+    },
+    "MAT-CDU": {
+      "po_id": "PO-2026-0122",
+      "csi_section": "23 81 23",
+      "csi_title": "Computer-Room Air-Conditioners / Liquid Cooling CDU",
+      "part_tag": "CDU-03",
+      "approved_revision": "Rev B",
+      "expected_qty": 3,
+      "receiving_bay": "Bay B",
+      "eta": 56,
+      "confidence": 0.74,
+      "expedite_cost_per_day": 14000.0,
+      "max_recover_days": 4,
+      "submittal_doc": "csi_23_81_23_cdu.pdf",
+      "vendor_code": "VEND-SYNTH-07"
+    },
+    "MAT-CABLE": {
+      "po_id": "PO-2026-0125",
+      "csi_section": "26 05 13",
+      "csi_title": "Medium-Voltage Cables (15kV EPR Feeder Reels)",
+      "part_tag": "EPR-15KV",
+      "approved_revision": "Rev A",
+      "expected_qty": 8,
+      "receiving_bay": "Bay A",
+      "eta": 80,
+      "confidence": 0.90,
+      "expedite_cost_per_day": 8000.0,
+      "max_recover_days": 4,
+      "submittal_doc": "csi_26_05_13_cable.pdf",
+      "vendor_code": "VEND-SYNTH-08"
+    }
+  }
+}
